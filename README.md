@@ -34,7 +34,8 @@ python demo.py
 It sends 30 normal releases, 20 releases during a simulated incident and 5
 invalid requests, about one per second. Expected result: 50 deployments, 13 of
 them failed (26%), and five HTTP 422 responses. The `HighDeploymentFailureRate`
-alert then fires, and the errors appear in the dashboard's log panel.
+alert then fires, and the errors appear in the dashboard's log panel, where they
+can be filtered by level and searched.
 
 Run it once per 5 minutes: earlier traffic stays in the alert's time window.
 

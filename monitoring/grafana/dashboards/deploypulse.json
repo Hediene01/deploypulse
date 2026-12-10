@@ -25,6 +25,58 @@
         "definition": "label_values(deploypulse_app_info, owner)",
         "refresh": 2,
         "sort": 1
+      },
+      {
+        "name": "level",
+        "label": "Log level",
+        "type": "custom",
+        "query": "ERROR,WARNING,INFO",
+        "multi": true,
+        "includeAll": false,
+        "current": {
+          "text": [
+            "ERROR",
+            "WARNING"
+          ],
+          "value": [
+            "ERROR",
+            "WARNING"
+          ]
+        },
+        "options": [
+          {
+            "text": "ERROR",
+            "value": "ERROR",
+            "selected": true
+          },
+          {
+            "text": "WARNING",
+            "value": "WARNING",
+            "selected": true
+          },
+          {
+            "text": "INFO",
+            "value": "INFO",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "name": "search",
+        "label": "Search logs",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "options": [
+          {
+            "text": "",
+            "value": "",
+            "selected": true
+          }
+        ]
       }
     ]
   },
@@ -456,7 +508,7 @@
       "gridPos": {
         "x": 0,
         "y": 13,
-        "w": 12,
+        "w": 24,
         "h": 8
       },
       "fieldConfig": {
@@ -490,7 +542,7 @@
     },
     {
       "id": 8,
-      "title": "Warnings and errors from Loki",
+      "title": "Application logs from Loki",
       "type": "logs",
       "description": "",
       "datasource": {
@@ -498,10 +550,10 @@
         "uid": "loki"
       },
       "gridPos": {
-        "x": 12,
-        "y": 13,
-        "w": 12,
-        "h": 8
+        "x": 0,
+        "y": 21,
+        "w": 24,
+        "h": 10
       },
       "fieldConfig": {
         "defaults": {
@@ -522,7 +574,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{service=\"deploypulse\", level=~\"WARNING|ERROR\"}",
+          "expr": "{service=\"deploypulse\", level=~\"$level\"} |= \"$search\"",
           "legendFormat": ""
         }
       ]
