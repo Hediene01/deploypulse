@@ -56,9 +56,21 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # GHCR sometimes answers "denied" to a valid request, so try 3 times.
+          retry() {
+            for attempt in 1 2 3; do
+              "$@" && return 0
+              echo "::warning::attempt $attempt of 3 failed: $*"
+              sleep $((attempt * 10))
+            done
+            return 1
+          }
+          login() {
+            echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          }
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
-          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          retry login
           for tag in "$GITHUB_SHA" latest; do
             docker tag deploypulse:local "$image:$tag"
-            docker push "$image:$tag"
+            retry docker push "$image:$tag"
           done
