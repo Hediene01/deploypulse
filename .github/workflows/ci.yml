@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Build (install dependencies and compile)
+        run: |
+          pip install -r requirements-dev.txt
+          python -m compileall -q app.py demo.py
+      - name: Test
+        run: python -m pytest -v
+      - name: Check the Prometheus configuration and alert rules
+        run: >
+          docker run --rm --entrypoint promtool
+          -v "$PWD/monitoring:/m:ro" prom/prometheus:v3.5.0
+          check config /m/prometheus.yml
+
+  package:
+    # Runs only if every test passed.
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image
+        run: docker compose build app
+      - name: Start the container and send real requests
+        run: |
+          docker compose up -d --wait --wait-timeout 60 app
+          python3 demo.py --interval 0.05
+      - name: Show logs if something failed
+        if: failure()
+        run: docker compose logs app
+      # GITHUB_TOKEN is created by GitHub for this run; no secret is stored.
+      - name: Push the tested image to GitHub Container Registry
+        if: github.event_name == 'push'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for tag in "$GITHUB_SHA" latest; do
+            docker tag deploypulse:local "$image:$tag"
+            docker push "$image:$tag"
+          done

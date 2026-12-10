@@ -1,0 +1,60 @@
+# Fixed name: monitoring/config.alloy uses it to find the app's logs.
+name: deploypulse
+
+services:
+  app:
+    build: .
+    image: deploypulse:local
+    environment:
+      OWNER: ${OWNER:-not-set}
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on:
+      app:
+        condition: service_healthy
+
+  loki:
+    image: grafana/loki:3.5.0
+    # Uses the single-node configuration shipped in the image.
+    volumes:
+      - loki-data:/loki
+
+  alloy:
+    image: grafana/alloy:v1.9.0
+    command: ["run", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
+    volumes:
+      - ./monitoring/config.alloy:/etc/alloy/config.alloy:ro
+      # Lets Alloy read container logs. This gives it control of Docker:
+      # acceptable for a local demo, not for a shared server.
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - loki
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    environment:
+      # Read-only access without a login. Ports are only open on this computer.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - prometheus
+      - loki
+
+volumes:
+  prometheus-data:
+  loki-data:

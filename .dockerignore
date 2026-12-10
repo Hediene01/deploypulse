@@ -1,0 +1,4 @@
+# Ignore everything except what the image needs.
+*
+!requirements.txt
+!app.py

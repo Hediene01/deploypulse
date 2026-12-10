@@ -1,0 +1,25 @@
+groups:
+  - name: deploypulse
+    rules:
+      # More than 20% of deployments failed in the last 5 minutes.
+      # The second condition avoids alerting on a handful of deployments.
+      - alert: HighDeploymentFailureRate
+        expr: |
+          sum(increase(deploypulse_deployments_total{status="failed"}[5m]))
+            / sum(increase(deploypulse_deployments_total[5m])) > 0.2
+          and
+          sum(increase(deploypulse_deployments_total[5m])) >= 10
+        for: 10s
+        labels:
+          severity: critical
+        annotations:
+          summary: "High deployment failure rate"
+          description: "{{ $value | humanizePercentage }} of deployments failed in the last 5 minutes."
+
+      - alert: DeployPulseDown
+        expr: up{job="deploypulse"} == 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus cannot scrape DeployPulse"

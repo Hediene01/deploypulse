@@ -1,0 +1,12 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+rule_files:
+  - alerts.yml
+
+scrape_configs:
+  - job_name: deploypulse
+    # /metrics is the default path. "app" is the Compose service name.
+    static_configs:
+      - targets: ["app:8000"]
